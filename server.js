@@ -58,8 +58,8 @@ function seedGrid(g) {
 
   const HOR = 32; // horizon row: sky above, water below
 
-  // Sky: indigo → purple → red → orange bands.
-  const skyBand = (y) => (y < 9 ? 8 : y < 15 ? 1 : y < 22 ? 2 : 3);
+  // Sky: night — near-black overhead, indigo, then plum at the horizon.
+  const skyBand = (y) => (y < 15 ? 0 : y < 22 ? 8 : 1);
   for (let y = 0; y < HOR; y++) for (let x = 0; x < W; x++) set(x, y, skyBand(y));
 
   // Soften band edges with an ordered checker dither on the row above each
