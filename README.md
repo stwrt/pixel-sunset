@@ -4,6 +4,8 @@ A canvas everyone paints together. One long-running Node process holds a
 96×54 grid of palette indices in memory; every browser connects to it over a
 WebSocket, so a paint from one client is broadcast to all of them instantly.
 
+Live at **[pixels.mojavedev.sh](https://pixels.mojavedev.sh)** — go paint on it.
+
 ## Run it
 
 ```sh
@@ -14,10 +16,46 @@ node server.js          # or: PORT=3993 node server.js
 Open http://localhost:3000. There is no build step — `public/index.html` is
 served as-is.
 
+## Deploy it
+
+This is a process, not a build output. It has to stay running and hold a
+websocket open per visitor, so it can't be deployed as a static site or as
+serverless functions.
+
+On [Mojave](https://mojave.sh) that's one command:
+
+```sh
+curl -fsSL https://mojave.sh/install.sh | sh     # once
+mojave deploy --repo MojaveCloud/pixels
+```
+
+`mojave.json` is what makes it a service rather than a static build:
+
+```json
+{
+  "kind": "service",
+  "start": "node server.js",
+  "port": 3000,
+  "vcpus": 1,
+  "memMiB": 256
+}
+```
+
+Anywhere else, the same two rules apply. Bind `0.0.0.0` on `$PORT` (this
+already does, see the bottom of `server.js`), and **run exactly one instance**
+— the grid lives in that process's memory, so a second replica is a second,
+unrelated board, and a load balancer would bounce people between them.
+
+Expect the board to reset to the seed sunset whenever the process restarts,
+including when a platform scales it to zero. That's not a bug to work around
+here; it's what "no persistence" means. If you want it to survive, write the
+grid somewhere on paint and load it in `seedGrid()`.
+
 ## Files
 
 - `server.js` — HTTP server (serves the page), WebSocket hub, grid state,
   seed-art generator, rate limiting.
+- `mojave.json` — service manifest (start command, port, VM size).
 - `public/index.html` — the whole frontend: canvas renderer, palette picker,
   pointer/touch painting, reconnect logic. No dependencies.
 
